@@ -1284,16 +1284,44 @@ async function renderConexion() {
   BL.conexion.appendChild(h('h2', null, '📱 Conectar celular'));
   if (!c) { BL.conexion.appendChild(h('div', { class: 'vacio' }, 'No se pudo leer la conexión.')); return; }
   const ip = (c.ips && c.ips[0]) || 'la IP del PC';
-  const qr = h('div', { class: 'qr', role: 'img', 'aria-label': 'Código QR para conectar el celular' });
-  qr.innerHTML = c.qrSvg || '';
+  const ts = c.tailscale;
+  const qrDe = (svg, etiqueta) => {
+    const q = h('div', { class: 'qr', role: 'img', 'aria-label': etiqueta });
+    q.innerHTML = svg || '';
+    return q;
+  };
+
+  // Opción A: Tailscale, el celular llega al PC (y a su filtro DNS) desde cualquier red.
+  BL.conexion.appendChild(h('h3', null, 'A · En cualquier red, con Tailscale (recomendado)'));
+  if (ts) {
+    BL.conexion.append(
+      h('ol', { class: 'pasos' },
+        h('li', null, 'En el celular, instala ', h('b', null, 'Tailscale'), ' (Play Store) y entra con la misma cuenta que en el PC.'),
+        h('li', null, 'Escanea este QR con la cámara del celular (con Tailscale encendido).'),
+        h('li', null, h('b', null, 'Para que el bloqueo alcance al celular'), ': en login.tailscale.com → DNS → Global nameservers → agrega ',
+          h('b', null, ts.ip), ' (este PC) y activa ', h('b', null, 'Override local DNS'), '.'),
+        h('li', null, 'En este PC: menú de Tailscale → desmarca ', h('b', null, 'Use Tailscale DNS settings'), ' (el PC no debe depender de sí mismo).'),
+        h('li', null, 'En el celular: en Ajustes busca «VPN» → engranaje de Tailscale → ', h('b', null, 'VPN siempre activa'),
+          '; y en Apps → Tailscale: Inicio automático activado y Ahorro de batería sin restricciones.'),
+        h('li', null, 'Ajustes → Conexión y compartir → ', h('b', null, 'DNS privado'), ' → ', h('b', null, 'Desactivado'), '.')),
+      qrDe(ts.qrSvg, 'Código QR para conectar el celular por Tailscale'),
+      h('div', { class: 'url' }, ts.url),
+      h('div', { class: 'nota' }, 'Si apagas el PC, pausa Tailscale en el celular: mientras esté encendido, el celular le pide los nombres al PC y sin él no navega.'));
+  } else {
+    BL.conexion.append(h('div', { class: 'nota info' },
+      'Tailscale no está activo en este PC. Instálalo desde tailscale.com, inicia sesión y vuelve a ejecutar instalar.ps1 (abre el firewall para Tailscale). Los pasos están en el README, sección «Celular en cualquier red».'));
+  }
+
+  // Opción B: sólo en la Wi-Fi de la casa, sin instalar nada en el celular.
   BL.conexion.append(
+    h('h3', { style: { marginTop: '1rem' } }, 'B · Sólo en la Wi-Fi de la casa'),
     h('ol', { class: 'pasos' },
       h('li', null, h('b', null, 'Escanea el QR'), ' con la cámara del celular, estando en la misma Wi-Fi que el PC.'),
       h('li', null, h('b', null, 'Para que el bloqueo alcance al celular'), ' (Xiaomi con HyperOS): Ajustes → Wi-Fi → toca (i) junto a la red de tu casa → Configuración de IP → ', h('b', null, 'Estática'),
         '. DNS 1 = ', h('b', null, ip), ' (la IP del PC) y DNS 2 = la IP del router.'),
       h('li', null, 'Ajustes → Conexión y compartir → ', h('b', null, 'DNS privado'), ' → ', h('b', null, 'Desactivado'), '.'),
       h('li', null, h('b', null, 'Aviso honesto:'), ' con datos móviles el bloqueo no aplica; sólo funciona mientras el celular esté en tu Wi-Fi.')),
-    qr,
+    qrDe(c.qrSvg, 'Código QR para conectar el celular en la Wi-Fi'),
     h('div', { class: 'peq muted' }, 'Dirección:'), h('div', { class: 'url' }, c.urlCelular),
     h('div', { class: 'peq muted', style: { marginTop: '.5rem' } }, 'IPs del PC: ', (c.ips || []).join(', ') || 'ninguna detectada', ` · puerto ${c.puerto}`),
     h('div', { class: 'fila', style: { marginTop: '.5rem' } }, h('span', null, 'Servidor DNS:'), h('span', { class: 'etiqueta ' + (c.dnsActivo ? 'ok' : 'mal') }, c.dnsActivo ? 'Activo' : 'Inactivo')),

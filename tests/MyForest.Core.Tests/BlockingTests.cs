@@ -137,6 +137,26 @@ public class BlockingTests
         Assert.Null(DnsMessage.ParseQuery(new byte[5]));
     }
 
+    [Theory]
+    [InlineData("100.64.0.1", true)]
+    [InlineData("100.101.102.103", true)]
+    [InlineData("100.127.255.254", true)]
+    [InlineData("100.128.0.1", false)]
+    [InlineData("100.63.255.255", false)]
+    [InlineData("192.168.1.20", false)]
+    public void Tailscale_range_is_100_64_slash_10(string ip, bool tailscale) =>
+        Assert.Equal(tailscale, NetAddress.IsTailscale(System.Net.IPAddress.Parse(ip)));
+
+    [Theory]
+    [InlineData("192.168.1.20", true)]
+    [InlineData("10.0.0.5", true)]
+    [InlineData("172.20.1.1", true)]
+    [InlineData("172.32.0.1", false)]
+    [InlineData("100.101.102.103", false)]
+    [InlineData("8.8.8.8", false)]
+    public void Private_lan_ranges(string ip, bool lan) =>
+        Assert.Equal(lan, NetAddress.IsPrivate(System.Net.IPAddress.Parse(ip)));
+
     [Fact]
     public void Default_rules_are_valid()
     {

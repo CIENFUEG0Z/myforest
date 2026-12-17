@@ -121,8 +121,13 @@ Niveles:
 
 ```json
 { "urlCelular": "http://192.168.1.20:8765/?t=...", "qrSvg": "<svg ...>",
-  "ips": ["192.168.1.20"], "puerto": 8765, "dnsActivo": true }
+  "ips": ["192.168.1.20"], "puerto": 8765, "dnsActivo": true,
+  "tailscale": { "ip": "100.101.102.103", "url": "http://100.101.102.103:8765/?t=...", "qrSvg": "<svg ...>" } }
 ```
+
+`urlCelular` y `qrSvg` sirven en la Wi-Fi de la casa. `tailscale` es `null` si Tailscale no está
+activo en el PC; si lo está, su URL funciona desde cualquier red donde el celular tenga Tailscale
+encendido.
 
 ## Íconos (SF Symbols → emoji)
 

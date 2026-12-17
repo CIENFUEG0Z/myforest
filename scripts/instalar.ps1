@@ -39,6 +39,21 @@ New-NetFirewallRule -DisplayName 'MyForest web (celular)' -Direction Inbound -Pr
 New-NetFirewallRule -DisplayName 'MyForest DNS (celular)' -Direction Inbound -Protocol UDP -LocalPort 53 `
     -RemoteAddress LocalSubnet -Profile Private -Action Allow -Program $exe | Out-Null
 
+# Tailscale: su interfaz no siempre queda como red Privada, así que lleva reglas propias, limitadas
+# a esa interfaz y al rango de Tailscale (100.64.0.0/10).
+$tailscale = Get-NetAdapter -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like '*Tailscale*' -or $_.InterfaceDescription -like '*Tailscale*' } | Select-Object -First 1
+if ($tailscale) {
+    New-NetFirewallRule -DisplayName 'MyForest web (Tailscale)' -Direction Inbound -Protocol TCP -LocalPort 8765 `
+        -InterfaceAlias $tailscale.Name -RemoteAddress 100.64.0.0/10 -Profile Any -Action Allow -Program $exe | Out-Null
+    New-NetFirewallRule -DisplayName 'MyForest DNS (Tailscale)' -Direction Inbound -Protocol UDP -LocalPort 53 `
+        -InterfaceAlias $tailscale.Name -RemoteAddress 100.64.0.0/10 -Profile Any -Action Allow -Program $exe | Out-Null
+    Write-Host "    Tailscale detectado ('$($tailscale.Name)'): el celular podrá conectarse desde cualquier red."
+} else {
+    Write-Host '    Tailscale no está instalado: el celular sólo se conectará en la Wi-Fi de la casa.'
+    Write-Host '    Si lo instalas después, vuelve a ejecutar este script.'
+}
+
 $perfiles = Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -ne 'Private' -and $_.IPv4Connectivity -eq 'Internet' }
 foreach ($p in $perfiles) {
     Write-Warning "La red '$($p.Name)' está como Pública: el celular no podrá conectarse. Cámbiala a Privada en Configuración > Red e Internet > Wi-Fi > (tu red) > Tipo de perfil de red."

@@ -110,12 +110,24 @@ public static class WebServer
         app.MapGet("/api/conexion", () =>
         {
             var ips = Network.LanAddresses();
-            var url = $"http://{ips.FirstOrDefault() ?? "127.0.0.1"}:{config.Puerto}/?t={config.Token}";
-            using var qr = new QRCodeGenerator().CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
-            var svg = new SvgQRCode(qr).GetGraphic(6);
-            return Results.Json(new { urlCelular = url, qrSvg = svg, ips, puerto = config.Puerto, dnsActivo = status.DnsOk });
+            var url = PhoneUrl(ips.FirstOrDefault() ?? "127.0.0.1", config);
+            var tsIp = Network.TailscaleAddress();
+            var tsUrl = tsIp is null ? null : PhoneUrl(tsIp, config);
+            return Results.Json(new
+            {
+                urlCelular = url, qrSvg = Qr(url), ips, puerto = config.Puerto, dnsActivo = status.DnsOk,
+                tailscale = tsIp is null ? null : new { ip = tsIp, url = tsUrl, qrSvg = Qr(tsUrl!) },
+            });
         });
 
         return app;
+    }
+
+    static string PhoneUrl(string ip, AppConfig config) => $"http://{ip}:{config.Puerto}/?t={config.Token}";
+
+    static string Qr(string text)
+    {
+        using var data = new QRCodeGenerator().CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
+        return new SvgQRCode(data).GetGraphic(6);
     }
 }

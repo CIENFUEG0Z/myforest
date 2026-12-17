@@ -4,11 +4,12 @@ Port a Windows 11 de [MyForest para macOS](https://github.com/mglambert/myforest
 con dos cosas nuevas:
 
 - **Bloqueo de ocio durante cada sesión de foco**, en el PC y en el celular Android.
-- **El celular se conecta por la Wi-Fi de la casa**: abre la misma interfaz en el navegador, sin
-  instalar nada.
+- **El celular ve y controla la misma sesión**: abre la interfaz en el navegador, desde cualquier
+  red con [Tailscale](#celular-en-cualquier-red-con-tailscale-recomendado) o sólo en la Wi-Fi de
+  la casa sin instalar nada.
 
-SwiftUI no corre en Windows, así que esto es una reimplementación en C#/.NET 10 que conserva la mecánica (Pomodoro por proyecto, 10 s de gracia, árbol marchito al
-rendirse, bosque isométrico, To-Do) y **el formato de `forest_data.json`**: el archivo se puede
+SwiftUI no corre en Windows, así que esto es una reimplementación en C#/.NET 10 que conserva la
+mecánica (Pomodoro por proyecto, 10 s de gracia, árbol marchito al rendirse, bosque isométrico, To-Do) y **el formato de `forest_data.json`**: el archivo se puede
 copiar entre las dos versiones.
 
 ## Cómo está armado
@@ -56,10 +57,13 @@ sesión**.
 **En el celular**, el PC hace de servidor DNS. Durante la sesión responde `0.0.0.0` a los dominios
 bloqueados (y a todos sus subdominios). Eso deja sin conexión también a las apps (Instagram,
 TikTok, YouTube), no sólo al navegador. Fuera de sesión, sólo reenvía las consultas a 1.1.1.1.
+El celular llega a ese DNS por Tailscale (en cualquier red) o por la Wi-Fi de la casa.
 
 Límites (es autocontrol, no control parental):
-- Con datos móviles, o en otra Wi-Fi, el celular no se bloquea.
-- Si el router entrega DNS por IPv6, el celular podría usarlo y saltarse el filtro.
+- El bloqueo del celular necesita el PC encendido con MyForest abierto.
+- Con Tailscale, apagarlo en el celular salta el bloqueo. Sin Tailscale, el celular sólo se
+  bloquea en la Wi-Fi de la casa: con datos móviles u otra Wi-Fi, no.
+- Sólo con la Wi-Fi: si el router entrega DNS por IPv6, el celular podría usarlo y saltarse el filtro.
 - Las conexiones que ya estaban abiertas al empezar la sesión pueden durar unos minutos.
 - En el PC, quien tenga permisos de administrador puede editar `hosts` a mano.
 
@@ -71,7 +75,7 @@ Límites (es autocontrol, no control parental):
    powershell -ExecutionPolicy Bypass -File .\instalar.ps1
    ```
    El script copia la app a `C:\Program Files\MyForest`, abre los puertos 8765/TCP y 53/UDP sólo
-   para la red local, registra una tarea que arranca MyForest al iniciar sesión con privilegios
+   para la red local (y para Tailscale, si ya está instalado), registra una tarea que arranca MyForest al iniciar sesión con privilegios
    (sin pedir UAC cada vez) y crea el acceso directo en el menú Inicio.
 3. La red Wi-Fi de la casa tiene que estar como **Privada**: Configuración → Red e Internet →
    Wi-Fi → (tu red) → Tipo de perfil de red → Privada.
@@ -80,10 +84,54 @@ Límites (es autocontrol, no control parental):
 
 Para desinstalar: `.\desinstalar.ps1`. Agrega `-BorrarDatos` para borrar también el bosque.
 
-## Conectar el celular (Xiaomi con HyperOS)
+## Celular en cualquier red con Tailscale (recomendado)
+
+[Tailscale](https://tailscale.com) arma una red privada entre tus dispositivos. Es gratis para uso
+personal. Con él, el celular abre MyForest y usa el filtro DNS del PC desde cualquier red, también
+con datos móviles. Se configura una sola vez:
+
+**1. En el laptop**
+1. Descarga Tailscale desde [tailscale.com/download/windows](https://tailscale.com/download/windows),
+   instálalo e inicia sesión (con Google, Microsoft o GitHub).
+2. Vuelve a ejecutar `instalar.ps1` como administrador: detecta Tailscale y abre el firewall para
+   él. Debe decir «Tailscale detectado».
+3. En el ícono de Tailscale (bandeja) → **desmarca «Use Tailscale DNS settings»**. Desde una
+   terminal: `tailscale set --accept-dns=false`. El PC no debe usarse a sí mismo como DNS: si
+   MyForest se cerrara, el PC se quedaría sin internet. Para el PC ya está el bloqueo por `hosts`.
+4. Anota la IP de Tailscale del PC (`100.x.y.z`). La muestran el menú de Tailscale y MyForest →
+   **Bloqueo** → **Conectar celular**.
+
+**2. En el celular (Xiaomi con HyperOS)**
+1. Instala **Tailscale** desde Play Store e inicia sesión con la misma cuenta.
+2. En Ajustes busca «VPN» → toca el engranaje de Tailscale → activa **VPN siempre activa**. Así se
+   reconecta sola después de reiniciar el celular.
+3. Ajustes → Apps → Tailscale → **Inicio automático** activado y **Ahorro de batería: Sin
+   restricciones**. HyperOS cierra las apps en segundo plano si no se hace esto.
+4. Ajustes → Conexión y compartir → **DNS privado → Desactivado**.
+5. Con Tailscale encendido, abre MyForest en el PC → **Bloqueo** → **Conectar celular** y escanea
+   el QR de la opción **A**. Agrega la página a la pantalla de inicio desde el menú de Chrome.
+
+**3. En el panel de Tailscale** ([login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns))
+1. **Global nameservers → Add nameserver → Custom** → la IP de Tailscale del PC (`100.x.y.z`).
+2. Activa **Override local DNS**.
+3. No agregues un segundo nameserver: con dos, parte de las consultas podría resolverse sin pasar
+   por el filtro.
+
+Cuidados:
+- Desde ese momento, todos los dispositivos de tu red Tailscale (los que aceptan su DNS) resuelven
+  nombres a través del PC. **Si el PC está apagado, esos dispositivos no navegan mientras Tailscale
+  esté encendido.** Pausa Tailscale en el celular cuando el PC esté apagado, o quita el nameserver
+  en el panel.
+- Recomendado: en el panel → Machines → el PC → **Disable key expiry**, para que no se desconecte
+  a los 180 días.
+
+Prueba: con el celular en datos móviles, empieza una sesión de 5 min en el PC y abre Instagram en el
+celular. No debería cargar. En **Bloqueo**, el contador de «consultas DNS bloqueadas» debe subir.
+
+## Celular sólo en la Wi-Fi de la casa (sin instalar nada)
 
 1. Con el celular en la misma Wi-Fi, abre MyForest en el PC → **Bloqueo** → **Conectar celular**
-   y escanea el QR. Se abre la app en el navegador; puedes agregarla a la pantalla de inicio
+   y escanea el QR de la opción **B**. Se abre la app en el navegador; puedes agregarla a la pantalla de inicio
    desde el menú de Chrome.
 2. Para que el bloqueo alcance al celular:
    - Ajustes → Wi-Fi → toca la red de la casa → **Configuración de IP: Estática**.
