@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MyForest</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,3 6,17 26,17' fill='%233f7d4e'/%3E%3Cpolygon points='16,10 4,26 28,26' fill='%232f6b4a'/%3E%3Crect x='14' y='26' width='4' height='5' fill='%236b4a2f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="sin-acceso" class="pantalla-completa" hidden>
+  <div class="tarjeta centro">
+    <div class="logo-grande" aria-hidden="true">🌲</div>
+    <h1>Escanea el QR desde la app del PC</h1>
+    <p>Esta página necesita el código de emparejamiento. Abre MyForest en el PC, ve a
+       <strong>Bloqueo → Conectar celular</strong> y escanea el QR con la cámara.</p>
+  </div>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="cabecera">
+    <div class="marca"><span aria-hidden="true">🌲</span> MyForest</div>
+    <div id="aviso-red" class="aviso-red" role="status" hidden>Sin conexión con el PC</div>
+    <div id="insignia-bloqueo" class="insignia" hidden>🔒 Bloqueo activo</div>
+  </header>
+
+  <nav class="pestanas" id="pestanas" aria-label="Secciones">
+    <button type="button" data-tab="plantar" class="activa"><span class="ico" aria-hidden="true">🌱</span><span>Plantar</span></button>
+    <button type="button" data-tab="todo"><span class="ico" aria-hidden="true">✅</span><span>To-Do</span></button>
+    <button type="button" data-tab="bosque"><span class="ico" aria-hidden="true">🌳</span><span>Bosque</span></button>
+    <button type="button" data-tab="proyectos"><span class="ico" aria-hidden="true">📊</span><span>Proyectos</span></button>
+    <button type="button" data-tab="bloqueo"><span class="ico" aria-hidden="true">🛡️</span><span>Bloqueo</span></button>
+  </nav>
+
+  <main class="contenido">
+    <section id="vista-plantar" class="vista" data-vista="plantar"></section>
+    <section id="vista-todo" class="vista" data-vista="todo" hidden></section>
+    <section id="vista-bosque" class="vista" data-vista="bosque" hidden></section>
+    <section id="vista-proyectos" class="vista" data-vista="proyectos" hidden></section>
+    <section id="vista-bloqueo" class="vista" data-vista="bloqueo" hidden></section>
+  </main>
+</div>
+
+<div id="modal-raiz"></div>
+<div id="avisos" class="avisos" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

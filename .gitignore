@@ -1,26 +1,5 @@
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-._*
-
-# Swift Package Manager & Xcode
-.build/
-.swiftpm/
-Packages/
-Package.pins
-Package.resolved
-*.xcodeproj
-*.xcworkspace
-DerivedData/
-xcuserdata/
-
-# Build outputs & bundles
-build/
-*.app/
-*.dSYM/
-*.dSYM
-
-# Logs & temporary files
-*.log
-*.tmp
+bin/
+obj/
+publish/
+*.user
+.vs/
