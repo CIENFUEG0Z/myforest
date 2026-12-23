@@ -90,6 +90,12 @@ Para desinstalar: `.\desinstalar.ps1`. Agrega `-BorrarDatos` para borrar tambié
 personal. Con él, el celular abre MyForest y usa el filtro DNS del PC desde cualquier red, también
 con datos móviles. Se configura una sola vez:
 
+> **Usa una cuenta de Tailscale personal, sólo con tu laptop y tu celular.** El ajuste de DNS del
+> paso 3 vale para toda la red de Tailscale: en una red compartida (por ejemplo la de un
+> laboratorio) mandaría el DNS de todos los equipos a través de tu laptop, y los dejaría sin
+> internet cuando lo apagues. El cliente de Tailscale permite tener varias cuentas y cambiar
+> entre ellas.
+
 **1. En el laptop**
 1. Descarga Tailscale desde [tailscale.com/download/windows](https://tailscale.com/download/windows),
    instálalo e inicia sesión (con Google, Microsoft o GitHub).
