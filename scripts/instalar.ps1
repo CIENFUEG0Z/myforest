@@ -1,4 +1,4 @@
-# Instala MyForest desde el zip, sin el instalador .exe. Ejecutar en PowerShell como
+﻿# Instala MyForest desde el zip, sin el instalador .exe. Ejecutar en PowerShell como
 # administrador, desde la carpeta que contiene MyForest.exe (la carpeta publicada) o pasando -Origen:
 #
 #   powershell -ExecutionPolicy Bypass -File .\instalar.ps1

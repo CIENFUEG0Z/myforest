@@ -1,4 +1,4 @@
-# Configura Windows para MyForest ya copiado en -Destino. Lo usan el instalador
+﻿# Configura Windows para MyForest ya copiado en -Destino. Lo usan el instalador
 # (MyForest-Setup.exe) y instalar.ps1; requiere administrador. Se puede volver a ejecutar sin
 # riesgo, por ejemplo después de instalar Tailscale:
 #

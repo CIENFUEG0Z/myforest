@@ -1,4 +1,4 @@
-# Desinstala MyForest. Ejecutar en PowerShell como administrador:
+﻿# Desinstala MyForest. Ejecutar en PowerShell como administrador:
 #
 #   powershell -ExecutionPolicy Bypass -File .\desinstalar.ps1
 #
