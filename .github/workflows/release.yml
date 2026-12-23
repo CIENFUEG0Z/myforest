@@ -1,0 +1,75 @@
+# Arma el instalador de Windows y lo publica en Releases.
+#
+# - Al subir una etiqueta de versión (git tag v0.1.0 && git push origin v0.1.0): compila, corre
+#   los tests, arma MyForest-Setup-0.1.0.exe y el zip, y crea la Release "v0.1.0" con ambos.
+# - A mano (pestaña Actions > "Instalador de Windows" > Run workflow): hace lo mismo pero sólo
+#   deja los archivos como artefacto descargable de esa ejecución, sin crear Release.
+name: Instalador de Windows
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Versión
+        id: version
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.0-dev.$env:GITHUB_RUN_NUMBER" }
+          "valor=$v" >> $env:GITHUB_OUTPUT
+          "numerica=$($v.Split('-')[0])" >> $env:GITHUB_OUTPUT
+
+      - name: Tests
+        run: dotnet test tests/MyForest.Core.Tests -c Release
+
+      - name: Publicar la app
+        run: |
+          dotnet publish src/MyForest.App -c Release -o publish/MyForest `
+            -p:Version=${{ steps.version.outputs.numerica }} `
+            -p:InformationalVersion=${{ steps.version.outputs.valor }}
+          Copy-Item scripts/instalar.ps1, scripts/configurar.ps1, scripts/desinstalar.ps1 publish/MyForest/
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Armar el instalador y el zip
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) { throw 'No encuentro ISCC.exe de Inno Setup' }
+          & $iscc /Qp "/DAppVersion=${{ steps.version.outputs.valor }}" "/DAppNumericVersion=${{ steps.version.outputs.numerica }}" installer/MyForest.iss
+          if ($LASTEXITCODE -ne 0) { throw "iscc falló ($LASTEXITCODE)" }
+          Compress-Archive -Path publish/MyForest -DestinationPath "publish/MyForest-windows-${{ steps.version.outputs.valor }}.zip"
+          Get-ChildItem publish -File | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyForest-${{ steps.version.outputs.valor }}
+          path: |
+            publish/MyForest-Setup-*.exe
+            publish/MyForest-windows-*.zip
+
+      - name: Crear la Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MyForest ${{ steps.version.outputs.valor }}
+          generate_release_notes: true
+          files: |
+            publish/MyForest-Setup-*.exe
+            publish/MyForest-windows-*.zip

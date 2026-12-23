@@ -12,7 +12,7 @@ using QRCoder;
 namespace MyForest.App;
 
 /// Servidor HTTP de la red local: sirve la interfaz (`wwwroot/`) y la API de `docs/api.md` al PC
-/// (WebView2) y al celular. Escucha en todas las interfaces; el firewall (instalar.ps1) lo limita
+/// (WebView2) y al celular. Escucha en todas las interfaces; el firewall (configurar.ps1) lo limita
 /// a la subred local y cada pedido a `/api` exige el token de emparejamiento.
 public static class WebServer
 {

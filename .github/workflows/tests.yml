@@ -1,0 +1,19 @@
+# Corre los tests y compila la app de Windows en cada push y pull request. Corre en Linux (más
+# rápido que Windows): la app compila igual gracias a EnableWindowsTargeting.
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/MyForest.Core.Tests
+      - run: dotnet build src/MyForest.App -c Release

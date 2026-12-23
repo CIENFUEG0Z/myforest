@@ -14,6 +14,7 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <Version>0.1.0</Version>
+    <ApplicationIcon>..\..\assets\myforest.ico</ApplicationIcon>
     <!-- WebView2 trae también su control WPF, que choca con WindowsBase; sólo se usa el de WinForms. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>

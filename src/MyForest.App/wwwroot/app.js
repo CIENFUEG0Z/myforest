@@ -1309,7 +1309,7 @@ async function renderConexion() {
       h('div', { class: 'nota' }, 'Si apagas el PC, pausa Tailscale en el celular: mientras esté encendido, el celular le pide los nombres al PC y sin él no navega.'));
   } else {
     BL.conexion.append(h('div', { class: 'nota info' },
-      'Tailscale no está activo en este PC. Instálalo desde tailscale.com, inicia sesión y vuelve a ejecutar instalar.ps1 (abre el firewall para Tailscale). Los pasos están en el README, sección «Celular en cualquier red».'));
+      'Tailscale no está activo en este PC. Instálalo desde tailscale.com, inicia sesión y corre como administrador C:\\Program Files\\MyForest\\configurar.ps1 (abre el firewall para Tailscale). Los pasos están en el README, sección «Celular en cualquier red».'));
   }
 
   // Opción B: sólo en la Wi-Fi de la casa, sin instalar nada en el celular.

@@ -24,7 +24,10 @@ copiar entre las dos versiones.
 ├── src/MyForest.App/      app de Windows: bandeja, ventana WebView2, servidor HTTP y bloqueo
 │   └── wwwroot/                 interfaz web (la misma en el PC y en el celular)
 ├── tests/MyForest.Core.Tests/
-├── scripts/               publicar.sh, instalar.ps1, desinstalar.ps1
+├── scripts/               publicar.sh, instalar.ps1, configurar.ps1, desinstalar.ps1
+├── installer/             MyForest.iss: instalador .exe (Inno Setup)
+├── assets/                ícono
+├── .github/workflows/     tests en cada push; instalador y Release en cada etiqueta v*
 └── docs/api.md            contrato entre la interfaz y el servidor
 ```
 
@@ -69,20 +72,35 @@ Límites (es autocontrol, no control parental):
 
 ## Instalación en el laptop
 
-1. Copia `MyForest-windows.zip` al laptop y descomprímelo.
-2. Abre PowerShell **como administrador** en esa carpeta y ejecuta:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\instalar.ps1
-   ```
-   El script copia la app a `C:\Program Files\MyForest`, abre los puertos 8765/TCP y 53/UDP sólo
-   para la red local (y para Tailscale, si ya está instalado), registra una tarea que arranca MyForest al iniciar sesión con privilegios
-   (sin pedir UAC cada vez) y crea el acceso directo en el menú Inicio.
-3. La red Wi-Fi de la casa tiene que estar como **Privada**: Configuración → Red e Internet →
-   Wi-Fi → (tu red) → Tipo de perfil de red → Privada.
-4. Recomendado: en el router, reserva una IP fija para el laptop (reserva DHCP), para que no
-   cambie la dirección que usa el celular.
+**Con el instalador (recomendado):**
+1. En la página de [Releases](https://github.com/CIENFUEG0Z/myforest/releases) del repo, descarga
+   `MyForest-Setup-<versión>.exe` de la última versión.
+2. Ábrelo con doble clic. Como el instalador no está firmado, Windows muestra «Windows protegió tu
+   PC»: toca **Más información → Ejecutar de todas formas**. Luego acepta el permiso de
+   administrador.
+3. Sigue el asistente. Al terminar, MyForest queda en la bandeja del sistema (junto al reloj) y
+   arranca solo al iniciar sesión.
 
-Para desinstalar: `.\desinstalar.ps1`. Agrega `-BorrarDatos` para borrar también el bosque.
+El instalador copia la app a `C:\Program Files\MyForest`, crea el acceso directo en el menú Inicio
+y corre `configurar.ps1`. Ese script abre los puertos 8765/TCP y 53/UDP sólo para la red local
+(y para Tailscale, si ya está instalado) y registra una tarea que arranca MyForest con privilegios
+al iniciar sesión, sin pedir UAC cada vez. Para actualizar, instala la versión nueva encima: los
+datos se conservan. Para desinstalar: **Configuración → Aplicaciones → MyForest → Desinstalar**.
+Esto también quita el firewall, la tarea y el bloqueo en `hosts`; tu bosque queda en
+`%APPDATA%\MyForest`.
+
+**Sin instalador (zip):** descomprime `MyForest-windows-<versión>.zip` (también está en Releases).
+Abre PowerShell **como administrador** en esa carpeta y ejecuta
+`powershell -ExecutionPolicy Bypass -File .\instalar.ps1`. Para desinstalar,
+`.\desinstalar.ps1`; agrega `-BorrarDatos` para borrar también el bosque.
+
+**En ambos casos:**
+- La red Wi-Fi de la casa tiene que estar como **Privada**: Configuración → Red e Internet →
+  Wi-Fi → (tu red) → Tipo de perfil de red → Privada.
+- Recomendado: en el router, reserva una IP fija para el laptop (reserva DHCP), para que no
+  cambie la dirección que usa el celular.
+- Si instalas Tailscale después de MyForest, vuelve a correr la configuración como administrador:
+  `powershell -ExecutionPolicy Bypass -File "C:\Program Files\MyForest\configurar.ps1"`.
 
 ## Celular en cualquier red con Tailscale (recomendado)
 
@@ -99,8 +117,9 @@ con datos móviles. Se configura una sola vez:
 **1. En el laptop**
 1. Descarga Tailscale desde [tailscale.com/download/windows](https://tailscale.com/download/windows),
    instálalo e inicia sesión (con Google, Microsoft o GitHub).
-2. Vuelve a ejecutar `instalar.ps1` como administrador: detecta Tailscale y abre el firewall para
-   él. Debe decir «Tailscale detectado».
+2. Vuelve a correr la configuración como administrador:
+   `powershell -ExecutionPolicy Bypass -File "C:\Program Files\MyForest\configurar.ps1"`.
+   Detecta Tailscale y abre el firewall para él; debe decir «Tailscale detectado».
 3. En el ícono de Tailscale (bandeja) → **desmarca «Use Tailscale DNS settings»**. Desde una
    terminal: `tailscale set --accept-dns=false`. El PC no debe usarse a sí mismo como DNS: si
    MyForest se cerrara, el PC se quedaría sin internet. Para el PC ya está el bloqueo por `hosts`.
@@ -148,7 +167,7 @@ celular. No debería cargar. En **Bloqueo**, el contador de «consultas DNS bloq
    ignora el DNS de la Wi-Fi.
 4. Prueba: empieza una sesión de 5 min en el PC y abre Instagram en el celular. No debería cargar.
 
-## Compilar
+## Compilar y publicar versiones
 
 Hace falta el SDK de .NET 10. Se puede compilar desde Linux:
 
@@ -156,6 +175,22 @@ Hace falta el SDK de .NET 10. Se puede compilar desde Linux:
 dotnet test tests/MyForest.Core.Tests   # lógica, en cualquier SO
 ./scripts/publicar.sh                   # genera publish/MyForest-windows.zip
 ```
+
+El instalador `.exe` lo arma GitHub Actions, porque Inno Setup sólo corre en Windows. Hay dos flujos
+en `.github/workflows/`:
+- `tests.yml` corre los tests y compila la app en cada push.
+- `release.yml` arma el instalador y el zip en un Windows de GitHub.
+
+Para publicar una versión:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+En unos minutos aparece la Release `v0.1.0` con `MyForest-Setup-0.1.0.exe` y el zip. Para probar
+sin publicar: pestaña **Actions → Instalador de Windows → Run workflow**. Los archivos quedan en
+esa ejecución, en la sección «Artifacts».
 
 Durante el desarrollo, en Windows: `dotnet run --project src/MyForest.App -- --sin-elevar`. Así
 corre sin elevar, y el bloqueo de sitios del PC y el DNS quedan desactivados con su aviso en la
