@@ -46,20 +46,26 @@ El bloqueo está activo **sólo mientras dura una sesión de foco**. Cada catego
 | `friccion` | Se abre con un **pase de emergencia**: escribes el motivo (mínimo 20 caracteres), esperas 60 s, confirmas "¿todavía lo necesitas?" y tienes 10 min. Máximo 3 pases por sesión. Los motivos quedan en la nota del árbol y en `pases.jsonl`. |
 | `permitido` | Nunca se bloquea, aunque otra categoría bloquee un dominio que lo contiene. |
 
+De fábrica se bloquean Instagram, Facebook, Asura Scans, Netflix, Disney+, Prime Video, HBO Max,
+Crunchyroll y Movistar TV; YouTube va con fricción; WhatsApp y Telegram, permitidos. «Juegos» y
+«Sitios random» vienen vacías para llenarlas. Se bloquea el sitio entero, no partes: con Instagram
+bloqueado tampoco hay historias.
+
 Las reglas por defecto están en `src/MyForest.Core/Blocking/BlockConfig.cs`. Se editan en la
 pestaña **Bloqueo** o en `%APPDATA%\MyForest\bloqueo.json`, y **no se pueden cambiar a mitad de
-sesión**.
+sesión**. Si ya guardaste reglas propias, una versión nueva no las cambia; para volver a las de
+fábrica, cierra MyForest, borra `bloqueo.json` y ábrelo de nuevo.
 
 **En el PC:**
 - **Sitios:** una sección del archivo `hosts` que se agrega al empezar la sesión y se quita al
   terminar. Funciona en todos los navegadores.
-- **Programas:** los de la lista (`steam.exe`, `Discord.exe`…) se cierran apenas se abren.
+- **Programas:** los que agregues a una categoría (`steam.exe`…) se cierran apenas se abren.
 - **Cerrar la app no sirve para saltarse el bloqueo:** si se sale durante una sesión, el árbol se
   marchita. Si la app estuvo cerrada más de 2 min, la sesión se da por abandonada al volver.
 
 **En el celular**, el PC hace de servidor DNS. Durante la sesión responde `0.0.0.0` a los dominios
 bloqueados (y a todos sus subdominios). Eso deja sin conexión también a las apps (Instagram,
-TikTok, YouTube), no sólo al navegador. Fuera de sesión, sólo reenvía las consultas a 1.1.1.1.
+Netflix, YouTube), no sólo al navegador. Fuera de sesión, sólo reenvía las consultas a 1.1.1.1.
 El celular llega a ese DNS por Tailscale (en cualquier red) o por la Wi-Fi de la casa.
 
 Límites (es autocontrol, no control parental):
@@ -124,7 +130,7 @@ con datos móviles. Se configura una sola vez:
    terminal: `tailscale set --accept-dns=false`. El PC no debe usarse a sí mismo como DNS: si
    MyForest se cerrara, el PC se quedaría sin internet. Para el PC ya está el bloqueo por `hosts`.
 4. Anota la IP de Tailscale del PC (`100.x.y.z`). La muestran el menú de Tailscale y MyForest →
-   **Bloqueo** → **Conectar celular**.
+   **Bloqueo** → **📱 Celular**.
 
 **2. En el celular (Xiaomi con HyperOS)**
 1. Instala **Tailscale** desde Play Store e inicia sesión con la misma cuenta.
@@ -133,7 +139,7 @@ con datos móviles. Se configura una sola vez:
 3. Ajustes → Apps → Tailscale → **Inicio automático** activado y **Ahorro de batería: Sin
    restricciones**. HyperOS cierra las apps en segundo plano si no se hace esto.
 4. Ajustes → Conexión y compartir → **DNS privado → Desactivado**.
-5. Con Tailscale encendido, abre MyForest en el PC → **Bloqueo** → **Conectar celular** y escanea
+5. Con Tailscale encendido, abre MyForest en el PC → **Bloqueo** → **📱 Celular** y escanea
    el QR de la opción **A**. Agrega la página a la pantalla de inicio desde el menú de Chrome.
 
 **3. En el panel de Tailscale** ([login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns))
@@ -151,17 +157,17 @@ Cuidados:
   a los 180 días.
 
 Prueba: con el celular en datos móviles, empieza una sesión de 5 min en el PC y abre Instagram en el
-celular. No debería cargar. En **Bloqueo**, el contador de «consultas DNS bloqueadas» debe subir.
+celular. No debería cargar. En **Bloqueo**, el número de intentos bloqueados debe subir.
 
 ## Celular sólo en la Wi-Fi de la casa (sin instalar nada)
 
-1. Con el celular en la misma Wi-Fi, abre MyForest en el PC → **Bloqueo** → **Conectar celular**
+1. Con el celular en la misma Wi-Fi, abre MyForest en el PC → **Bloqueo** → **📱 Celular**
    y escanea el QR de la opción **B**. Se abre la app en el navegador; puedes agregarla a la pantalla de inicio
    desde el menú de Chrome.
 2. Para que el bloqueo alcance al celular:
    - Ajustes → Wi-Fi → toca la red de la casa → **Configuración de IP: Estática**.
    - Completa IP, puerta de enlace y longitud de prefijo con los valores que ya tenía la red.
-   - **DNS 1:** la IP del PC (la muestra la pestaña Bloqueo).
+   - **DNS 1:** la IP del PC (la muestra **Bloqueo → 📱 Celular**).
    - **DNS 2:** la IP del router. Si el PC está apagado, el celular navega normal.
 3. Ajustes → Conexión y compartir → **DNS privado → Desactivado**. Con DNS privado activo, Android
    ignora el DNS de la Wi-Fi.

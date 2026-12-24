@@ -89,7 +89,7 @@ const emojiIcono = n => ICONOS[n] || '🌿';
 /* ============================== Estado global ============================== */
 
 const S = {
-  estado: null, datos: null, reglas: null, reglasDraft: null, reglasDirty: false,
+  estado: null, datos: null, reglas: null,
   conexion: null, offset: 0,
   tab: 'plantar', sucio: {}, pendiente: {},
   form: null,
@@ -356,8 +356,7 @@ function applyEstado(e) {
   } else if (prev && prev.fase !== e.fase) cargaDatos();
   if (!prev || prev.bloqueo.activo !== e.bloqueo.activo) {
     $('#insignia-bloqueo').hidden = !e.bloqueo.activo;
-    if (S.reglasDirty && e.bloqueo.activo) { S.reglasDirty = false; S.reglasDraft = null; }
-    if (!S.reglasDirty) S.reglas = null;
+    S.reglas = null;
     marcaSucio('bloqueo');
   }
   prevEstado = prev;
@@ -1069,22 +1068,23 @@ let blListo = false;
 
 function construyeBloqueo() {
   const v = $('#vista-bloqueo');
-  BL.estado = h('div', { class: 'tarjeta' });
-  BL.pases = h('div', { class: 'tarjeta' });
+  BL.estado = h('div', { class: 'bl-estado', role: 'status' });
+  BL.uso = h('div', { class: 'meta' });
   BL.paseLista = h('div');
-  BL.paseCat = h('select', { 'aria-label': 'Categoría del pase' });
-  BL.paseMotivo = h('textarea', { placeholder: 'Explica por qué lo necesitas ahora…', 'aria-label': 'Motivo del pase', oninput: actualizaFormPase });
+  BL.paseCat = h('select', { 'aria-label': 'Qué necesitas abrir', onchange: actualizaFormPase });
+  BL.paseMotivo = h('input', { type: 'text', maxlength: '300', placeholder: '¿Para qué lo necesitas ahora?', 'aria-label': 'Motivo del pase', oninput: actualizaFormPase });
   BL.paseCont = h('div', { class: 'meta' });
-  BL.paseBtn = h('button', { type: 'button', class: 'btn pri', onclick: pidePase }, 'Pedir pase de emergencia');
-  BL.paseForm = h('div', null,
-    h('label', { class: 'campo' }, h('span', null, 'Categoría (sólo las que tienen fricción)'), BL.paseCat),
-    h('label', { class: 'campo' }, h('span', null, 'Motivo'), BL.paseMotivo), BL.paseCont,
-    h('div', { style: { marginTop: '.5rem' } }, BL.paseBtn));
-  BL.paseInfo = h('div');
-  BL.pases.append(h('h2', null, 'Pase de emergencia'), BL.paseInfo, BL.paseLista, BL.paseForm);
-  BL.reglas = h('div', { class: 'tarjeta' });
-  BL.conexion = h('div', { class: 'tarjeta' });
-  v.append(h('h2', null, 'Bloqueo'), BL.estado, BL.pases, BL.reglas, BL.conexion);
+  BL.paseBtn = h('button', { type: 'submit', class: 'btn pri' }, 'Pedir pase');
+  BL.paseForm = h('form', { class: 'pase-form', onsubmit: ev => { ev.preventDefault(); if (!BL.paseBtn.disabled) pidePase(); } },
+    BL.paseCat, BL.paseMotivo, BL.paseBtn);
+  BL.pases = h('div', { class: 'tarjeta' }, h('h3', null, 'Pase de emergencia'), BL.paseLista, BL.paseForm, BL.paseCont);
+  BL.reglas = h('div', { class: 'tarjeta lista-cat' });
+  BL.ajustes = h('button', { type: 'button', class: 'btn', onclick: abreAjustes }, '⚙️ Ajustes');
+  BL.nueva = h('button', { type: 'button', class: 'btn', onclick: () => editaCategoria(null) }, '＋ Categoría');
+  v.append(
+    h('div', { class: 'fila sep' }, h('h2', { style: { margin: 0 } }, 'Bloqueo'),
+      h('div', { class: 'fila' }, h('button', { type: 'button', class: 'btn', onclick: abreConexion }, '📱 Celular'), BL.ajustes, BL.nueva)),
+    h('div', { class: 'tarjeta' }, BL.estado, BL.uso), BL.pases, BL.reglas);
   blListo = true;
 }
 
@@ -1094,49 +1094,38 @@ function renderBloqueoTodo() {
   if (!blListo) return;
   renderBloqueoTick();
   cargaReglas();
-  renderConexion();
 }
 
 function renderBloqueoTick() {
   if (!blListo || !S.estado) return;
   const b = bloq();
-  // Estado
-  vacia(BL.estado);
-  BL.estado.append(
-    h('div', { class: 'fila sep' }, h('h3', { style: { margin: 0 } }, 'Estado'),
-      h('span', { class: 'etiqueta ' + (b.activo ? 'ok' : 'permitido') }, b.activo ? '🔒 Activo' : 'Inactivo')),
-    h('p', { class: 'muted', style: { marginTop: '.4rem' } }, b.activo ? 'Activo mientras dure la sesión de foco.' : 'Se activa al plantar y se apaga al terminar (los descansos no bloquean).'),
-    h('div', { class: 'kv' },
-      h('span', null, 'Archivo hosts'), estadoOk(b.hosts),
-      h('span', null, 'Servidor DNS (celular)'), estadoOk(b.dns)),
-    h('div', { class: 'contadores' },
-      h('div', { class: 'contador' }, h('b', null, b.procesosCerrados), 'procesos cerrados'),
-      h('div', { class: 'contador' }, h('b', null, `${b.dns.bloqueadas} / ${b.dns.consultas}`), 'consultas DNS bloqueadas / totales')));
+  const err = [b.hosts, b.dns].filter(o => o && !o.ok).map(o => o.error || 'error desconocido');
+  const estado = b.activo ? '🔒 Bloqueando hasta que termine la sesión.' : '🔓 Nada bloqueado. Se activa solo al plantar un árbol.';
+  const sig = estado + err.join('|');
+  if (BL._sig !== sig) {
+    BL._sig = sig;
+    BL.estado.replaceChildren(h('b', null, estado), ...err.map(e => h('div', { class: 'nota error' }, e)));
+  }
+  BL.uso.textContent = b.dns.consultas
+    ? `Celular conectado al filtro: ${b.dns.bloqueadas} intentos bloqueados. PC: ${b.procesosCerrados} programas cerrados.`
+    : 'El celular todavía no usa el filtro: sus apps no se bloquean. Configúralo en 📱 Celular.';
   renderPases(b);
-  // Reglas: si cambió el bloqueo, relee
+  BL.ajustes.hidden = BL.nueva.hidden = b.activo;
+  // Si cambió el bloqueo, relee las reglas
   if (S.sucio.bloqueo && !S.reglas) cargaReglas();
   else if (S.reglasLocked !== !!b.activo) renderReglas();
   S.sucio.bloqueo = false;
 }
 
-function estadoOk(o) {
-  if (!o) return h('span', { class: 'etiqueta permitido' }, '—');
-  return o.ok ? h('span', { class: 'etiqueta ok' }, 'Correcto') : h('span', { class: 'etiqueta mal' }, 'Error: ' + (o.error || 'desconocido'));
-}
-
 /* --- Pases --- */
 let pasesSig = '';
 function renderPases(b) {
-  const cats = b.categorias.filter(c => c.nivel === 'friccion');
   const pases = b.pases.filter(p => p.estado !== 'vencido');
-  BL.paseForm.hidden = !b.activo || !cats.length;
-  BL.paseInfo.replaceChildren(
-    h('p', { class: 'muted' }, `Pases restantes en esta sesión: `, h('b', null, b.pasesRestantes),
-      `. Espera de ${b.esperaSeg} s y ${b.duracionPaseMin} min de duración.`),
-    !b.activo ? h('div', { class: 'nota info' }, 'Los pases sólo existen durante una sesión de foco.') : null,
-    b.activo && !cats.length ? h('div', { class: 'nota info' }, 'Ninguna categoría tiene nivel «con fricción».') : null,
-    h('div', { class: 'nota' }, 'Las categorías «bloqueado» no admiten pase: la única salida es rendirse y marchitar el árbol.'));
-  opcionesSelect(BL.paseCat, cats.map(c => [c.id, c.nombre]), BL.paseCat.value);
+  // Una categoría con un pase en curso no admite otro.
+  const cats = b.categorias.filter(c => c.nivel === 'friccion' && !pases.some(p => p.categoriaId === c.id));
+  BL.pases.hidden = !b.activo || (!cats.length && !pases.length);
+  BL.paseForm.hidden = BL.paseCont.hidden = !cats.length;
+  opcionesSelect(BL.paseCat, cats.map(c => [c.id, c.nombre]), BL.paseCat.value || (cats[0] && cats[0].id) || '');
   actualizaFormPase();
   const sig = pases.map(p => p.id + p.estado).join(',') + '|' + b.pasesRestantes;
   if (sig !== pasesSig) {
@@ -1164,7 +1153,8 @@ function renderPases(b) {
 function actualizaFormPase() {
   const b = bloq(); if (!b) return;
   const n = BL.paseMotivo.value.trim().length, min = b.motivoMinimo;
-  BL.paseCont.textContent = `${n} / ${min} caracteres mínimo`;
+  BL.paseCont.textContent = (n < min ? `Escribe ${min - n} caracteres más. ` : '') +
+    `Esperas ${b.esperaSeg} s, confirmas y tienes ${b.duracionPaseMin} min. Quedan ${b.pasesRestantes} pases en esta sesión.`;
   BL.paseBtn.disabled = n < min || b.pasesRestantes < 1 || !BL.paseCat.value;
 }
 async function pidePase() {
@@ -1176,112 +1166,117 @@ async function pidePase() {
 const clona = o => JSON.parse(JSON.stringify(o));
 
 async function cargaReglas() {
-  if (S.reglasDirty && S.reglasDraft) { renderReglas(); return; }
-  try {
-    S.reglas = await api('GET', '/api/bloqueo/reglas');
-    S.reglasDraft = clona(S.reglas);
-    renderReglas();
-  } catch (e) { /* aviso ya mostrado */ }
+  try { S.reglas = await api('GET', '/api/bloqueo/reglas'); renderReglas(); }
+  catch (e) { /* aviso ya mostrado */ }
 }
 
+/* Aplica `cambio` a una copia de las reglas y la guarda. Devuelve si se pudo. */
+async function guardaReglas(cambio) {
+  if (!S.reglas) await cargaReglas();
+  if (!S.reglas) return false;
+  const R = clona(S.reglas);
+  cambio(R);
+  try { S.reglas = await api('PUT', '/api/bloqueo/reglas', R); aviso('Guardado'); renderReglas(); return true; }
+  catch (e) { if (e.status !== 401) aviso(e.message, true); renderReglas(); return false; }
+}
+
+/* Una fila por categoría: nombre, qué incluye y nivel. */
 function renderReglas() {
   if (!blListo) return;
   const b = bloq(), locked = !!(b && b.activo);
   S.reglasLocked = locked;
-  const R = S.reglasDraft;
+  const cats = locked ? b.categorias : (S.reglas && S.reglas.categorias);
   vacia(BL.reglas);
-  BL.reglas.appendChild(h('h2', null, 'Categorías y reglas'));
-  if (!R) { BL.reglas.appendChild(h('div', { class: 'vacio' }, 'Cargando reglas…')); return; }
-  const cats = locked ? b.categorias : R.categorias;
-  if (locked) BL.reglas.appendChild(h('div', { class: 'nota' }, '🔒 Las reglas no se aflojan a mitad de sesión.'));
-  const marcar = () => { S.reglasDirty = true; };
-  const conFoco = (clave, fn) => { fn(); renderReglas(); const el = BL.reglas.querySelector(`[data-foco="${clave}"]`); if (el) el.focus(); };
-  cats.forEach((c, i) => {
-    const caja = h('div', { class: 'categoria' });
-    const cab = h('div', { class: 'fila sep' });
-    if (locked) cab.append(h('b', null, c.nombre), h('span', { class: 'etiqueta ' + c.nivel }, NIVELES[c.nivel] || c.nivel));
-    else {
-      const nom = h('input', { type: 'text', value: c.nombre, maxlength: '40', 'aria-label': 'Nombre de la categoría', class: 'crece', oninput: () => { c.nombre = nom.value; marcar(); actualizaGuardar(); } });
-      const niv = h('select', { 'aria-label': 'Nivel', style: { width: 'auto' }, onchange: () => { c.nivel = niv.value; marcar(); renderReglas(); } },
-        Object.entries(NIVELES).map(([k, t]) => h('option', { value: k, selected: c.nivel === k }, t)));
-      cab.append(nom, niv, h('button', { type: 'button', class: 'btn chico fantasma', 'aria-label': 'Quitar categoría', title: 'Quitar categoría', onclick: () => { R.categorias.splice(i, 1); marcar(); renderReglas(); } }, '🗑'));
-    }
-    caja.appendChild(cab);
-    if (c.nivel === 'bloqueado') caja.appendChild(h('div', { class: 'nota error' }, 'Sin pase: la única salida es rendirse y marchitar el árbol.'));
-    else if (c.nivel === 'friccion') caja.appendChild(h('div', { class: 'nota' }, 'Se puede abrir con un pase de emergencia (motivo escrito, espera y confirmación).'));
-    for (const [campo, titulo, ph] of [['dominios', 'Sitios (dominios)', 'ejemplo.com'], ['procesos', 'Apps (procesos)', 'programa.exe']]) {
-      const lista = c[campo] || (c[campo] = []);
-      caja.appendChild(h('div', { class: 'peq muted', style: { marginTop: '.5rem' } }, titulo));
-      caja.appendChild(h('div', { class: 'tags' }, lista.length ? lista.map((x, j) =>
-        h('span', { class: 'tag' + (locked ? ' solo' : '') }, x, locked ? null :
-          h('button', { type: 'button', 'aria-label': 'Quitar ' + x, onclick: () => { lista.splice(j, 1); marcar(); renderReglas(); } }, '×'))) : h('span', { class: 'muted peq' }, 'Ninguno')));
-      if (!locked) {
-        const clave = `${i}-${campo}`;
-        const inp = h('input', { type: 'text', placeholder: ph, 'data-foco': clave, 'aria-label': 'Agregar ' + titulo, autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false' });
-        const agrega = () => {
-          let v = inp.value.trim();
-          if (campo === 'dominios') v = v.toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').replace(/[\/?#].*$/, '');
-          if (!v) return;
-          if (!lista.includes(v)) { lista.push(v); marcar(); }
-          conFoco(clave, () => {});
-        };
-        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); agrega(); } });
-        caja.appendChild(h('div', { class: 'add-fila' }, inp, h('button', { type: 'button', class: 'btn chico', onclick: agrega }, 'Agregar')));
-      }
-    }
-    BL.reglas.appendChild(caja);
-  });
+  if (!cats) { BL.reglas.appendChild(h('div', { class: 'vacio' }, 'Cargando reglas…')); return; }
   if (!cats.length) BL.reglas.appendChild(h('div', { class: 'vacio' }, 'No hay categorías.'));
-  if (locked) return;
+  for (const c of cats) {
+    const todo = [...(c.dominios || []), ...(c.procesos || [])];
+    const resumen = todo.slice(0, 6).join(', ') + (todo.length > 6 ? ` y ${todo.length - 6} más` : '');
+    const niv = locked ? h('span', { class: 'etiqueta ' + c.nivel }, NIVELES[c.nivel] || c.nivel)
+      : h('select', { 'aria-label': `Nivel de ${c.nombre}`, class: 'nivel ' + c.nivel, onchange: () => guardaReglas(R => { const x = R.categorias.find(y => y.id === c.id); if (x) x.nivel = niv.value; }) },
+        Object.entries(NIVELES).map(([k, t]) => h('option', { value: k, selected: c.nivel === k }, t)));
+    BL.reglas.appendChild(h('div', { class: 'cat' },
+      h('div', { class: 'crece' }, h('b', null, c.nombre), h('div', { class: 'meta cat-res', title: todo.join(', ') }, resumen || 'Vacía')),
+      niv, locked ? null : h('button', { type: 'button', class: 'btn chico fantasma', title: 'Editar', 'aria-label': `Editar ${c.nombre}`, onclick: () => editaCategoria(c) }, '✏️')));
+  }
+}
 
-  // Nueva categoría
-  const nueva = h('input', { type: 'text', placeholder: 'Nueva categoría (p. ej. Videojuegos)', maxlength: '40', 'aria-label': 'Nombre de la nueva categoría' });
-  const crea = () => {
-    const n = nueva.value.trim(); if (!n) return;
-    let id = slug(n) || 'categoria', base = id, k = 2;
-    while (R.categorias.some(c => c.id === id)) id = base + '-' + (k++);
-    R.categorias.push({ id, nombre: n, nivel: 'friccion', dominios: [], procesos: [] });
-    marcar(); renderReglas();
+const limpiaDominio = v => v.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').replace(/[\/?#].*$/, '');
+
+function editaCategoria(cat) {
+  const d = cat ? clona(cat) : { id: '', nombre: '', nivel: 'bloqueado', dominios: [], procesos: [] };
+  const nombre = h('input', { type: 'text', value: d.nombre, maxlength: '40' });
+  const agregan = [];
+  const editor = (campo, titulo, ph) => {
+    const lista = d[campo] || (d[campo] = []);
+    const tags = h('div', { class: 'tags' });
+    const pinta = () => tags.replaceChildren(...(lista.length ? lista.map((x, j) => h('span', { class: 'tag' }, x,
+      h('button', { type: 'button', 'aria-label': 'Quitar ' + x, onclick: () => { lista.splice(j, 1); pinta(); } }, '×'))) : [h('span', { class: 'muted peq' }, 'Ninguno')]));
+    const inp = h('input', { type: 'text', placeholder: ph, 'aria-label': 'Agregar: ' + titulo, autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false' });
+    const agrega = () => {
+      const v = campo === 'dominios' ? limpiaDominio(inp.value) : inp.value.trim();
+      inp.value = '';
+      if (v && !lista.includes(v)) { lista.push(v); pinta(); }
+    };
+    agregan.push(agrega);
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); agrega(); } });
+    pinta();
+    return h('div', null, h('div', { class: 'peq muted' }, titulo), tags,
+      h('div', { class: 'add-fila' }, inp, h('button', { type: 'button', class: 'btn chico', onclick: agrega }, 'Agregar')));
   };
-  nueva.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); crea(); } });
-  BL.reglas.appendChild(h('div', { class: 'add-fila' }, nueva, h('button', { type: 'button', class: 'btn', onclick: crea }, '＋ Crear categoría')));
+  const cuerpo = h('div', null, h('label', { class: 'campo' }, h('span', null, 'Nombre'), nombre),
+    editor('dominios', 'Sitios (en el celular, también sus apps)', 'ejemplo.com'),
+    editor('procesos', 'Programas del PC', 'programa.exe'));
+  const m = abrirModal(cat ? 'Editar categoría' : 'Nueva categoría', cuerpo, [
+    cat ? h('button', { type: 'button', class: 'btn peligro', onclick: async () => { if (await guardaReglas(R => { R.categorias = R.categorias.filter(x => x.id !== d.id); })) m.cerrar(); } }, 'Quitar') : null,
+    h('button', { type: 'button', class: 'btn', onclick: () => m.cerrar() }, 'Cancelar'),
+    h('button', { type: 'button', class: 'btn pri', onclick: async () => {
+      agregan.forEach(f => f());
+      d.nombre = nombre.value.trim();
+      if (!d.nombre) { aviso('Ponle un nombre a la categoría.', true); nombre.focus(); return; }
+      const ok = await guardaReglas(R => {
+        if (cat) { R.categorias = R.categorias.map(x => x.id === d.id ? d : x); return; }
+        const base = slug(d.nombre) || 'categoria';
+        let k = 2;
+        d.id = base;
+        while (R.categorias.some(x => x.id === d.id)) d.id = `${base}-${k++}`;
+        R.categorias.push(d);
+      });
+      if (ok) m.cerrar();
+    } }, 'Guardar')].filter(Boolean));
+}
 
-  // Ajustes de pases
+function abreAjustes() {
+  if (!S.reglas) return;
+  const R0 = S.reglas, campos = {};
   const num = (clave, etq, min, max) => {
-    const inp = h('input', { type: 'number', min, max, inputmode: 'numeric', value: R[clave], oninput: () => { const n = parseInt(inp.value, 10); if (!isNaN(n)) { R[clave] = n; marcar(); actualizaGuardar(); } } });
-    return h('label', { class: 'campo' }, h('span', null, etq), inp);
+    campos[clave] = h('input', { type: 'number', min, max, inputmode: 'numeric', value: R0[clave] });
+    return h('label', { class: 'campo' }, h('span', null, etq), campos[clave]);
   };
-  const chk = h('input', { type: 'checkbox', checked: !!R.bloquearEnDescansoPomodoro, onchange: () => { R.bloquearEnDescansoPomodoro = chk.checked; marcar(); actualizaGuardar(); } });
-  BL.reglas.appendChild(h('h3', { style: { marginTop: '1rem' } }, 'Pases de emergencia'));
-  BL.reglas.appendChild(h('div', { class: 'grid2' },
-    num('esperaSeg', 'Espera antes de poder confirmar (s)', 0, 3600),
-    num('duracionPaseMin', 'Duración del pase (min)', 1, 120),
-    num('pasesPorSesion', 'Pases por sesión', 0, 20),
-    num('motivoMinimo', 'Mínimo de caracteres del motivo', 0, 500)));
-  BL.reglas.appendChild(h('label', { class: 'fila', style: { minHeight: '44px' } }, chk, h('span', null, 'Mantener el bloqueo en los descansos del Pomodoro')));
-
-  BL.btnGuardar = h('button', { type: 'button', class: 'btn pri', onclick: guardaReglas }, 'Guardar reglas');
-  BL.btnDescartar = h('button', { type: 'button', class: 'btn', onclick: () => { S.reglasDirty = false; S.reglasDraft = clona(S.reglas); renderReglas(); } }, 'Descartar cambios');
-  BL.reglas.appendChild(h('div', { class: 'fila', style: { marginTop: '.8rem' } }, BL.btnGuardar, BL.btnDescartar));
-  actualizaGuardar();
-}
-function actualizaGuardar() {
-  if (BL.btnGuardar) { BL.btnGuardar.disabled = !S.reglasDirty; BL.btnDescartar.disabled = !S.reglasDirty; }
-}
-async function guardaReglas() {
-  const R = S.reglasDraft;
-  try {
-    const r = await api('PUT', '/api/bloqueo/reglas', R);
-    S.reglas = r && Array.isArray(r.categorias) ? r : clona(R);
-    S.reglasDraft = clona(S.reglas);
-    S.reglasDirty = false;
-    aviso('Reglas guardadas');
-    renderReglas();
-  } catch (e) { if (e.status !== 401) aviso(e.message, true); }
+  const chk = h('input', { type: 'checkbox', checked: !!R0.bloquearEnDescansoPomodoro });
+  const cuerpo = h('div', null,
+    h('div', { class: 'grid2' },
+      num('esperaSeg', 'Espera del pase (s)', 0, 3600), num('duracionPaseMin', 'Duración del pase (min)', 1, 120),
+      num('pasesPorSesion', 'Pases por sesión', 0, 20), num('motivoMinimo', 'Largo mínimo del motivo', 0, 500)),
+    h('label', { class: 'fila' }, chk, h('span', { class: 'crece' }, 'Bloquear también en los descansos del Pomodoro')));
+  const m = abrirModal('Ajustes del bloqueo', cuerpo, [
+    h('button', { type: 'button', class: 'btn', onclick: () => m.cerrar() }, 'Cancelar'),
+    h('button', { type: 'button', class: 'btn pri', onclick: async () => {
+      const ok = await guardaReglas(R => {
+        for (const [k, inp] of Object.entries(campos)) { const n = parseInt(inp.value, 10); if (!isNaN(n)) R[k] = n; }
+        R.bloquearEnDescansoPomodoro = chk.checked;
+      });
+      if (ok) m.cerrar();
+    } }, 'Guardar')]);
 }
 
 /* --- Conectar celular --- */
 let conexionCargando = false;
+function abreConexion() {
+  BL.conexion = h('div', null, h('div', { class: 'vacio' }, 'Cargando…'));
+  const m = abrirModal('📱 Conectar celular', BL.conexion, [h('button', { type: 'button', class: 'btn', onclick: () => m.cerrar() }, 'Cerrar')]);
+  renderConexion();
+}
 async function renderConexion() {
   if (!blListo || conexionCargando) return;
   conexionCargando = true;
@@ -1289,7 +1284,6 @@ async function renderConexion() {
   conexionCargando = false;
   const c = S.conexion;
   vacia(BL.conexion);
-  BL.conexion.appendChild(h('h2', null, '📱 Conectar celular'));
   if (!c) { BL.conexion.appendChild(h('div', { class: 'vacio' }, 'No se pudo leer la conexión.')); return; }
   const ip = (c.ips && c.ips[0]) || 'la IP del PC';
   const ts = c.tailscale;
@@ -1348,7 +1342,7 @@ function irA(tab) {
   document.querySelectorAll('.vista').forEach(v => { v.hidden = v.dataset.vista !== tab; });
   S.sucio[tab] = true;
   if (tab === 'plantar') { renderPlantarForm(); renderPlantar(); }
-  else if (tab === 'bloqueo') { S.reglas = S.reglasDirty ? S.reglas : null; pasesSig = ''; renderBloqueoTodo(); }
+  else if (tab === 'bloqueo') { S.reglas = null; pasesSig = ''; renderBloqueoTodo(); }
   else refrescaVisible();
   window.scrollTo(0, 0);
 }

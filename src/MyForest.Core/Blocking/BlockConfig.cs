@@ -21,8 +21,8 @@ public sealed class Category
     public List<string> Procesos { get; set; } = [];
 }
 
-/// Reglas de bloqueo, guardadas en `bloqueo.json`. Los valores por defecto son una propuesta para
-/// discutir, no una lista cerrada.
+/// Reglas de bloqueo, guardadas en `bloqueo.json`. Los valores por defecto sólo se usan
+/// mientras ese archivo no exista.
 public sealed class BlockConfig
 {
     public List<Category> Categorias { get; set; } = DefaultCategories();
@@ -40,25 +40,16 @@ public sealed class BlockConfig
         new()
         {
             Id = "redes", Nombre = "Redes sociales", Nivel = Level.Blocked,
-            Dominios = ["instagram.com", "cdninstagram.com", "tiktok.com", "tiktokv.com", "tiktokcdn.com",
-                        "tiktokcdn-us.com", "byteoversea.com", "ibytedtos.com", "musical.ly", "facebook.com",
-                        "fb.com", "x.com", "twitter.com", "twimg.com", "t.co", "reddit.com", "redd.it",
-                        "redditmedia.com", "redditstatic.com", "threads.net", "snapchat.com", "pinterest.com",
-                        "9gag.com"],
+            // Asura Scans cambia de dirección seguido: van la vigente y las anteriores.
+            Dominios = ["instagram.com", "facebook.com", "asurascans.com", "cdninstagram.com", "fb.com",
+                        "fb.watch", "asuracomic.net", "asuratoon.com", "asura.gg"],
         },
         new()
         {
             Id = "streaming", Nombre = "Series y streaming", Nivel = Level.Blocked,
-            Dominios = ["netflix.com", "nflxvideo.net", "nflximg.net", "disneyplus.com", "primevideo.com",
-                        "max.com", "hbomax.com", "twitch.tv", "ttvnw.net", "kick.com", "crunchyroll.com"],
-        },
-        new()
-        {
-            Id = "juegos", Nombre = "Juegos", Nivel = Level.Blocked,
-            Dominios = ["store.steampowered.com", "steamcommunity.com", "epicgames.com", "roblox.com",
-                        "chess.com", "lichess.org", "poki.com", "miniclip.com"],
-            Procesos = ["steam.exe", "EpicGamesLauncher.exe", "Battle.net.exe", "RiotClientServices.exe",
-                        "LeagueClient.exe", "RobloxPlayerBeta.exe", "Minecraft.exe", "MinecraftLauncher.exe"],
+            Dominios = ["netflix.com", "disneyplus.com", "primevideo.com", "hbomax.com", "crunchyroll.com",
+                        "movistartv.cl", "movistarplay.cl", "max.com", "nflxvideo.net", "nflximg.net",
+                        "disney-plus.net", "dssott.com", "bamgrid.com"],
         },
         new()
         {
@@ -68,16 +59,12 @@ public sealed class BlockConfig
         },
         new()
         {
-            Id = "chat", Nombre = "Discord", Nivel = Level.Friction,
-            Dominios = ["discord.com", "discord.gg", "discordapp.com", "discordapp.net"],
-            Procesos = ["Discord.exe"],
-        },
-        new()
-        {
             Id = "mensajeria", Nombre = "WhatsApp y Telegram", Nivel = Level.Allowed,
             Dominios = ["whatsapp.com", "whatsapp.net", "telegram.org", "t.me"],
             Procesos = ["WhatsApp.exe", "Telegram.exe"],
         },
+        new() { Id = "juegos", Nombre = "Juegos", Nivel = Level.Blocked },
+        new() { Id = "random", Nombre = "Sitios random", Nivel = Level.Blocked },
     ];
 
     /// Normaliza lo que llega del usuario y devuelve el primer error, o `null`.

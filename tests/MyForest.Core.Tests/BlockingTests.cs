@@ -26,6 +26,7 @@ public class BlockingTests
     public void Friction_category_opens_only_with_an_active_pass()
     {
         var config = new BlockConfig();
+        config.Categorias.Single(c => c.Id == "juegos").Procesos.Add("steam.exe");
         var closed = BlockPolicy.Compute(config, true, new HashSet<string>());
         Assert.True(closed.IsBlockedHost("www.youtube.com"));
         Assert.True(closed.IsBlockedHost("www.instagram.com"));
@@ -77,12 +78,13 @@ public class BlockingTests
     public void Unconfirmed_pass_expires_and_still_counts()
     {
         var config = new BlockConfig { EsperaSeg = 60, PasesPorSesion = 1, MotivoMinimo = 0 };
+        config.Categorias.Add(new() { Id = "otra", Nombre = "Otra", Nivel = Level.Friction });
         var passes = new EmergencyPasses();
         var (pass, _) = passes.Request(config, "video", "x", T0);
         var late = T0.AddSeconds(60) + EmergencyPasses.ConfirmWindow;
         Assert.Equal(PassState.Expired, pass!.State(late));
         Assert.NotNull(passes.Confirm(config, pass.Id, late));
-        Assert.NotNull(passes.Request(config, "chat", "y", late).error); // no quedan pases
+        Assert.NotNull(passes.Request(config, "otra", "y", late).error); // no quedan pases
     }
 
     [Fact]
@@ -156,6 +158,26 @@ public class BlockingTests
     [InlineData("8.8.8.8", false)]
     public void Private_lan_ranges(string ip, bool lan) =>
         Assert.Equal(lan, NetAddress.IsPrivate(System.Net.IPAddress.Parse(ip)));
+
+    [Theory]
+    [InlineData("www.instagram.com", true)]
+    [InlineData("i.instagram.com", true)] // la app del celular, historias incluidas
+    [InlineData("m.facebook.com", true)]
+    [InlineData("asurascans.com", true)]
+    [InlineData("www.netflix.com", true)]
+    [InlineData("www.disneyplus.com", true)]
+    [InlineData("www.primevideo.com", true)]
+    [InlineData("play.hbomax.com", true)]
+    [InlineData("www.crunchyroll.com", true)]
+    [InlineData("www.movistartv.cl", true)]
+    [InlineData("m.youtube.com", true)]
+    [InlineData("web.whatsapp.com", false)]
+    [InlineData("web.telegram.org", false)]
+    [InlineData("discord.com", false)]
+    [InlineData("www.amazon.com", false)]
+    [InlineData("www.movistar.cl", false)]
+    public void Default_rules_block_what_was_agreed(string host, bool blocked) =>
+        Assert.Equal(blocked, BlockPolicy.Compute(new BlockConfig(), true, new HashSet<string>()).IsBlockedHost(host));
 
     [Fact]
     public void Default_rules_are_valid()
