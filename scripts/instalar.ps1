@@ -38,4 +38,4 @@ $lnk.Save()
 
 Write-Host ''
 Write-Host 'Listo. MyForest queda en la bandeja del sistema (junto al reloj) y arranca solo al iniciar sesión.'
-Write-Host 'Para el celular: abre MyForest > Bloqueo > Conectar celular y escanea el QR.'
+Write-Host 'Para el celular: abre MyForest > Bloqueo > Celular y escanea el QR.'
