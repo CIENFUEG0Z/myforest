@@ -410,7 +410,7 @@ function construyePlantar() {
   PL.barra = h('div', { class: 'barra', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, PL.prog);
   PL.acciones = h('div', { class: 'acciones' });
   PL.ultima = h('div', { id: 'pl-ultima' });
-  const escena = h('div', { class: 'tarjeta escena' }, PL.arbol, PL.reloj, PL.sub, PL.barra, PL.acciones);
+  PL.escena = h('div', { class: 'tarjeta escena' }, PL.arbol, PL.reloj, PL.sub, PL.barra, PL.acciones);
 
   PL.selTarea = h('select', { 'aria-label': 'Proyecto', onchange: () => { S.form.tareaId = PL.selTarea.value; S.form.todoId = ''; renderPlantarForm(); } });
   PL.selTodo = h('select', { 'aria-label': 'To-Do', onchange: () => { S.form.todoId = PL.selTodo.value; } });
@@ -424,14 +424,13 @@ function construyePlantar() {
     h('button', { type: 'button', 'data-modo': 'timer', onclick: () => { S.form.modo = 'timer'; renderPlantarForm(); renderPlantar(); } }, 'Temporizador'),
     h('button', { type: 'button', 'data-modo': 'stopwatch', onclick: () => { S.form.modo = 'stopwatch'; renderPlantarForm(); renderPlantar(); } }, 'Cronómetro'));
   PL.presets = h('div', { class: 'chips' }, PRESETS.map(m =>
-    h('button', { type: 'button', class: 'chip-btn', 'data-min': m, onclick: () => { S.form.minutos = m; PL.min.value = m; renderPlantarForm(); renderPlantar(); } }, m + ' min')));
+    h('button', { type: 'button', class: 'chip-btn', 'data-min': m, 'aria-label': m + ' minutos', onclick: () => { S.form.minutos = m; PL.min.value = m; renderPlantarForm(); renderPlantar(); } }, m)));
   PL.min = h('input', {
     type: 'number', min: '1', max: '600', step: '1', inputmode: 'numeric', 'aria-label': 'Minutos',
     oninput: () => { const n = parseInt(PL.min.value, 10); if (n >= 1 && n <= 600) { S.form.minutos = n; marcaPresets(); renderPlantar(); } }
   });
-  PL.bloqueMin = h('div', null,
-    h('div', { class: 'campo' }, h('span', { class: 'peq muted' }, 'Duración')), PL.presets,
-    h('label', { class: 'campo', style: { marginTop: '.5rem' } }, h('span', null, 'Minutos (1 a 600)'), PL.min));
+  PL.bloqueMin = h('div', { class: 'minutos' }, PL.presets,
+    h('label', { class: 'otro-min', title: 'De 1 a 600 minutos' }, PL.min, h('span', { class: 'peq muted' }, 'min')));
   PL.pomoChk = h('input', { type: 'checkbox', onchange: () => { S.form.pomo = PL.pomoChk.checked; renderPlantarForm(); } });
   PL.trabajo = h('input', { type: 'number', min: '1', max: '600', inputmode: 'numeric', oninput: () => { const n = parseInt(PL.trabajo.value, 10); if (n >= 1) S.form.trabajo = n; } });
   PL.descanso = h('input', { type: 'number', min: '1', max: '600', inputmode: 'numeric', oninput: () => { const n = parseInt(PL.descanso.value, 10); if (n >= 1) S.form.descanso = n; } });
@@ -440,14 +439,15 @@ function construyePlantar() {
     h('label', { class: 'campo' }, h('span', null, 'Descanso (min)'), PL.descanso));
   PL.btnPlantar = h('button', { type: 'button', class: 'btn pri grande bloque', onclick: plantar }, '🌱 Plantar');
   PL.form = h('div', { class: 'tarjeta', id: 'pl-form' },
-    h('label', { class: 'campo' }, h('span', null, 'Proyecto'), PL.selTarea),
-    h('label', { class: 'campo' }, h('span', null, 'To-Do (opcional)'), PL.selTodo),
-    h('div', { class: 'campo' }, h('span', { class: 'peq muted' }, 'Especie')), PL.especies,
-    h('div', { class: 'campo', style: { marginTop: '.8rem' } }, h('span', { class: 'peq muted' }, 'Modo')), PL.modoSeg,
-    h('div', { style: { marginTop: '.8rem' } }, PL.bloqueMin),
-    h('label', { class: 'fila', style: { margin: '.6rem 0', minHeight: '44px' } }, PL.pomoChk, h('span', null, 'Modo Pomodoro (trabajo y descanso)')),
-    PL.pomoCampos, PL.btnPlantar);
-  v.appendChild(h('div', { class: 'plantar-grid' }, h('div', null, escena, PL.ultima), PL.form));
+    h('div', { class: 'grid2' },
+      h('label', { class: 'campo' }, h('span', null, 'Proyecto'), PL.selTarea),
+      h('label', { class: 'campo' }, h('span', null, 'To-Do (opcional)'), PL.selTodo)),
+    PL.especies,
+    h('div', { class: 'fila sep' }, PL.modoSeg,
+      h('label', { class: 'fila pomo', title: 'Alterna trabajo y descanso' }, PL.pomoChk, h('span', null, 'Pomodoro'))),
+    PL.bloqueMin, PL.pomoCampos, PL.btnPlantar);
+  PL.grid = h('div', { class: 'plantar-grid' }, h('div', { class: 'plantar-izq' }, PL.escena, PL.ultima), PL.form);
+  v.appendChild(PL.grid);
   plListo = true;
 }
 
@@ -543,6 +543,7 @@ function renderPlantar() {
   const e = S.estado, f = S.form;
   const idle = e.fase === 'idle';
   PL.form.hidden = !idle;
+  PL.grid.classList.toggle('en-foco', !idle);
   // Árbol
   const esp = idle ? (f ? f.especie : 'pine') : e.especie;
   const etapa = e.etapa || 'seed';
@@ -574,6 +575,9 @@ function renderPlantar() {
   const g = $('#pl-gracia');
   if (g) g.textContent = e.graciaRestanteSeg;
   renderUltima();
+  // El resumen de la última sesión ocupa el lugar del árbol: ya trae el suyo.
+  PL.escena.hidden = !!ultimaId;
+  PL.grid.classList.toggle('con-resumen', !!ultimaId);
 }
 
 function construyeAcciones(e) {
@@ -640,7 +644,7 @@ function renderUltima() {
       h('button', { type: 'button', class: 'btn pri chico', onclick: async () => { const r = await mut('POST', `/api/sesiones/${s.id}/nota`, { nota: nota.value }); if (r) aviso('Nota guardada'); } }, 'Guardar nota'),
       h('button', { type: 'button', class: 'btn chico', onclick: () => iniciaDescanso(st.shortBreakMinutes || 5) }, `☕ Descanso corto (${st.shortBreakMinutes || 5} min)`),
       h('button', { type: 'button', class: 'btn chico', onclick: () => iniciaDescanso(st.longBreakMinutes || 15) }, `🛋️ Descanso largo (${st.longBreakMinutes || 15} min)`),
-      h('button', { type: 'button', class: 'btn chico fantasma', onclick: () => { dejaVisto(s.id); ultimaId = ''; vacia(PL.ultima); } }, 'Cerrar'))));
+      h('button', { type: 'button', class: 'btn chico fantasma', onclick: () => { dejaVisto(s.id); ultimaId = ''; vacia(PL.ultima); renderPlantar(); } }, 'Cerrar'))));
   PL.ultima.querySelector('[data-svg]').innerHTML = arbolSVG(s.species, marchito ? 'withered' : 'matureTree');
   PL.ultima.querySelector('[data-svg]').style.width = '64px';
 }
@@ -674,9 +678,9 @@ function construyeTodo() {
       TD.nuevo.focus();
     }
   },
-    h('div', { class: 'fila' }, h('div', { class: 'crece', style: { minWidth: '180px' } }, TD.nuevo), h('div', { style: { minWidth: '150px' } }, TD.proy),
+    h('div', { class: 'nuevo-todo' }, TD.nuevo, TD.proy,
       h('button', { type: 'submit', class: 'btn pri' }, 'Agregar')));
-  TD.lista = h('div', { class: 'tarjeta' });
+  TD.lista = h('div', { class: 'tarjeta lista-todo' });
   TD.limpiar = h('button', { type: 'button', class: 'btn chico', onclick: limpiaCompletados }, 'Limpiar completados');
   v.appendChild(h('div', { class: 'fila sep', style: { marginBottom: '.8rem' } },
     h('h2', { style: { margin: 0 } }, 'To-Do'),
@@ -720,10 +724,12 @@ function renderTodo(forzar) {
   });
   for (const pid of ordenProy) {
     const p = tareaPor(pid);
-    if (!S.todoFiltro) TD.lista.appendChild(h('h3', { class: 'grupo-titulo' },
+    const grupo = h('div', { class: 'grupo-todo' });
+    TD.lista.appendChild(grupo);
+    if (!S.todoFiltro) grupo.appendChild(h('h3', { class: 'grupo-titulo' },
       h('span', { class: 'punto', style: { background: colorSeguro(p && p.colorHex) } }), p ? `${emojiIcono(p.iconName)} ${p.name}` : 'Proyecto'));
     const items = porProy.get(pid).slice().sort((a, b) => (a.isCompleted - b.isCompleted) || String(a.createdAt).localeCompare(String(b.createdAt)));
-    for (const t of items) TD.lista.appendChild(filaTodo(t, tiempos[t.id]));
+    for (const t of items) grupo.appendChild(filaTodo(t, tiempos[t.id]));
   }
 }
 
@@ -752,7 +758,7 @@ function filaTodo(t, seg) {
       'aria-label': t.isCompleted ? 'Reabrir' : 'Completar', onclick: () => mut('POST', `/api/todos/${t.id}/alternar`) },
       h('span', null, t.isCompleted ? '✓' : '')),
     titulo,
-    !t.isCompleted ? h('button', { type: 'button', class: 'btn chico', onclick: () => plantarEn(t) }, '🌱 Plantar en esto') : null,
+    !t.isCompleted ? h('button', { type: 'button', class: 'btn chico', 'aria-label': 'Plantar en esto', title: 'Plantar en esto', onclick: () => plantarEn(t) }, '🌱') : null,
     h('button', { type: 'button', class: 'btn chico fantasma', 'aria-label': 'Borrar To-Do', title: 'Borrar', onclick: () => mut('DELETE', `/api/todos/${t.id}`) }, '🗑'));
 }
 
@@ -848,10 +854,11 @@ function construyeBosque() {
   BQ.ctl = h('div');
   BQ.proy = h('select', { 'aria-label': 'Proyecto', onchange: () => { S.bosque.proyecto = BQ.proy.value; S.bosque.sel = null; renderBosque(); } });
   BQ.resumen = h('div', { class: 'resumen' });
-  BQ.parcela = h('div', { class: 'parcela', style: { overflowX: 'auto' } });
-  BQ.detalle = h('div', { class: 'tarjeta', style: { marginTop: '1rem' }, 'aria-live': 'polite' });
+  BQ.parcela = h('div', { class: 'parcela' });
+  BQ.detalle = h('div', { class: 'tarjeta', 'aria-live': 'polite' });
   v.appendChild(h('div', { class: 'fila sep', style: { marginBottom: '.5rem' } }, h('h2', { style: { margin: 0 } }, 'Tu bosque'), BQ.proy));
-  v.appendChild(BQ.ctl); v.appendChild(BQ.resumen); v.appendChild(BQ.parcela); v.appendChild(BQ.detalle);
+  v.appendChild(BQ.ctl); v.appendChild(BQ.resumen);
+  v.appendChild(h('div', { class: 'bosque-cuerpo' }, BQ.parcela, BQ.detalle));
   bqListo = true;
 }
 
@@ -896,7 +903,7 @@ function renderBosque() {
       `<circle cx="${cx}" cy="${cy - 20}" r="${tw * .26}" fill="transparent"/></g>`;
   }
   const minX = -N * tw / 2 - 6, w = N * tw + 12, minY = -alto, hh = N * th + alto + 22;
-  BQ.parcela.innerHTML = `<svg viewBox="${minX} ${minY} ${w} ${hh}" style="min-width:${Math.min(N * 52, 1100)}px" role="group" aria-label="Parcela del bosque">${tierra}${tiles}${arboles}</svg>`;
+  BQ.parcela.innerHTML = `<svg viewBox="${minX} ${minY} ${w} ${hh}" role="group" aria-label="Parcela del bosque">${tierra}${tiles}${arboles}</svg>`;
   BQ.parcela.querySelectorAll('.arbol-bosque').forEach(g => {
     const pick = () => { B.sel = g.dataset.id; renderBosque(); const n = BQ.parcela.querySelector(`[data-id="${B.sel}"]`); if (n) n.focus({ preventScroll: true }); };
     g.addEventListener('click', pick);
@@ -932,13 +939,14 @@ let pyListo = false;
 
 function construyeProyectos() {
   const v = $('#vista-proyectos');
-  PY.lista = h('div');
-  PY.dist = h('div', { class: 'tarjeta' });
-  PY.arch = h('div');
+  PY.lista = h('div', { class: 'tarjeta lista-proy' });
+  PY.dist = h('div', { class: 'tarjeta dist' });
+  PY.arch = h('button', { type: 'button', class: 'btn', onclick: verArchivados });
   v.appendChild(h('div', { class: 'fila sep', style: { marginBottom: '.8rem' } },
     h('h2', { style: { margin: 0 } }, 'Proyectos'),
-    h('button', { type: 'button', class: 'btn pri', onclick: () => formProyecto(null) }, '＋ Nuevo proyecto')));
-  v.appendChild(PY.lista); v.appendChild(PY.dist); v.appendChild(PY.arch);
+    h('div', { class: 'fila' }, PY.arch,
+      h('button', { type: 'button', class: 'btn pri', onclick: () => formProyecto(null) }, '＋ Nuevo proyecto'))));
+  v.appendChild(PY.lista); v.appendChild(PY.dist);
   pyListo = true;
 }
 
@@ -965,17 +973,18 @@ function renderProyectos() {
   const hoy = rangoDe('day', new Date()), sem = rangoDe('week', new Date());
   vacia(PY.lista);
   const act = activas();
-  if (!act.length) PY.lista.appendChild(h('div', { class: 'tarjeta vacio' }, 'No hay proyectos activos. Crea uno para empezar.'));
+  if (!act.length) PY.lista.appendChild(h('div', { class: 'vacio' }, 'No hay proyectos activos. Crea uno para empezar.'));
   for (const t of act) {
     const col = colorSeguro(t.colorHex);
-    PY.lista.appendChild(h('div', { class: 'tarjeta proyecto' },
-      h('div', { class: 'proy-cab' },
-        h('div', { class: 'proy-ico', style: { background: col + '33', border: `2px solid ${col}` }, 'aria-hidden': 'true' }, emojiIcono(t.iconName)),
-        h('div', { class: 'crece' }, h('h3', { style: { margin: 0 } }, t.name)),
-        h('button', { type: 'button', class: 'btn chico', onclick: () => formProyecto(t) }, 'Editar'),
-        h('button', { type: 'button', class: 'btn chico fantasma', onclick: () => archivaProyecto(t, true) }, 'Archivar')),
-      barraMeta('Hoy', minutosEn(t.id, hoy.ini, hoy.fin), t.dailyGoalMinutes, col),
-      barraMeta('Esta semana', minutosEn(t.id, sem.ini, sem.fin), t.weeklyGoalMinutes, col)));
+    PY.lista.appendChild(h('div', { class: 'proyecto' },
+      h('div', { class: 'proy-ico', style: { background: col + '33', border: `2px solid ${col}` }, 'aria-hidden': 'true' }, emojiIcono(t.iconName)),
+      h('h3', { class: 'proy-nom', title: t.name }, t.name),
+      h('div', { class: 'proy-metas' },
+        barraMeta('Hoy', minutosEn(t.id, hoy.ini, hoy.fin), t.dailyGoalMinutes, col),
+        barraMeta('Semana', minutosEn(t.id, sem.ini, sem.fin), t.weeklyGoalMinutes, col)),
+      h('div', { class: 'proy-acc' },
+        h('button', { type: 'button', class: 'btn chico fantasma', title: 'Editar', 'aria-label': `Editar ${t.name}`, onclick: () => formProyecto(t) }, '✏️'),
+        h('button', { type: 'button', class: 'btn chico fantasma', title: 'Archivar', 'aria-label': `Archivar ${t.name}`, onclick: () => archivaProyecto(t, true) }, '📦'))));
   }
   // Distribución del periodo
   vacia(PY.dist);
@@ -994,18 +1003,17 @@ function renderProyectos() {
         h('span', { class: 'val' }, fmtMin(min))));
     PY.dist.appendChild(h('p', { class: 'muted peq' }, `Total: ${fmtMin(total)}`));
   }
-  // Archivados
-  vacia(PY.arch);
-  const archivados = tareas().filter(t => t.isArchived);
-  if (archivados.length) {
-    PY.arch.appendChild(h('h3', { class: 'grupo-titulo' }, 'Archivados'));
-    const card = h('div', { class: 'tarjeta' });
-    for (const t of archivados) card.appendChild(h('div', { class: 'todo-item' },
-      h('span', { 'aria-hidden': 'true' }, emojiIcono(t.iconName)), h('span', { class: 'crece' }, t.name),
-      h('button', { type: 'button', class: 'btn chico', onclick: () => archivaProyecto(t, false) }, 'Restaurar'),
-      h('button', { type: 'button', class: 'btn chico peligro', onclick: () => borraProyecto(t) }, 'Borrar')));
-    PY.arch.appendChild(card);
-  }
+  const nArch = tareas().filter(t => t.isArchived).length;
+  PY.arch.hidden = !nArch;
+  PY.arch.textContent = `📦 Archivados (${nArch})`;
+}
+
+function verArchivados() {
+  const lista = h('div', null, tareas().filter(t => t.isArchived).map(t => h('div', { class: 'todo-item' },
+    h('span', { 'aria-hidden': 'true' }, emojiIcono(t.iconName)), h('span', { class: 'crece' }, t.name),
+    h('button', { type: 'button', class: 'btn chico', onclick: () => { m.cerrar(); archivaProyecto(t, false); } }, 'Restaurar'),
+    h('button', { type: 'button', class: 'btn chico peligro', onclick: () => { m.cerrar(); borraProyecto(t); } }, 'Borrar'))));
+  const m = abrirModal('Proyectos archivados', lista, [h('button', { type: 'button', class: 'btn', onclick: () => m.cerrar() }, 'Cerrar')]);
 }
 
 function cuerpoTarea(t, extra) {
